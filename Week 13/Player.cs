@@ -1,0 +1,120 @@
+using System.Collections;
+using System.Collections.Generic;
+using Unity.VisualScripting;
+using UnityEngine;
+
+public class Player : MonoBehaviour
+{
+    //how to define a variable
+    //1. access modifier: public or private
+    //2. data type: int, float, bool, string
+    //3. variable name: camelCase
+    //4. value: optional
+
+    private float playerSpeed;
+    private float horizontalInput;
+    private float verticalInput;
+
+    private float horizontalScreenLimit = 9.5f;
+    private float verticalScreenLimit = 6.5f;
+
+    public GameObject bulletPrefab;
+    public GameObject ShieldVisual;
+    public AudioClip PowerupSound;
+    public AudioClip PowerdownSound;
+    private AudioSource AudioSource;
+    private bool shieldActive = false;
+    private Coroutine shieldCoroutine;
+
+    void Start()
+    {
+        playerSpeed = 6f;
+        AudioSource = GetComponent<AudioSource>();
+        if (ShieldVisual != null)
+        {
+            ShieldVisual.SetActive(false);
+        }
+        //This function is called at the start of the game
+        
+    }
+
+    void Update()
+    {
+        //This function is called every frame; 60 frames/second
+        Movement();
+        Shooting();
+
+    }
+
+    void Shooting()
+    {
+        //if the player presses the SPACE key, create a projectile
+        if(Input.GetKeyDown(KeyCode.Space))
+        {
+            Instantiate(bulletPrefab, transform.position + new Vector3(0, 1, 0), Quaternion.identity);
+        }
+    }
+
+    void Movement()
+    {
+        //Read the input from the player
+        horizontalInput = Input.GetAxis("Horizontal");
+        verticalInput = Input.GetAxis("Vertical");
+        //Move the player
+        transform.Translate(new Vector3(horizontalInput, 0, 0) * Time.deltaTime * playerSpeed);
+        //Player leaves the screen horizontally
+        if(transform.position.x > horizontalScreenLimit || transform.position.x <= -horizontalScreenLimit)
+        {
+            transform.position = new Vector3(transform.position.x * -1, transform.position.y, 0);
+        }
+        //Player leaves the screen vertically
+        if(transform.position.y > verticalScreenLimit || transform.position.y <= -verticalScreenLimit)
+        {
+            transform.position = new Vector3(transform.position.x, transform.position.y * -1, 0);
+        }
+    }
+    private void OnTriggerEnter2D (Collider2D other)
+    {
+        if (other.CompareTag("ShieldPowerUp"))
+        {
+            Destroy(other.gameObject);
+            ActivateShield();
+        }
+        if (other.CompareTag("Enemy")&& shieldActive)
+        {
+            Destroy(other.gameObject);
+        }
+    }
+    void ActivateShield()
+    {
+        if (shieldCoroutine != null)
+        {
+            StopCoroutine(shieldCoroutine);
+        }
+        shieldCoroutine = StartCoroutine(ShieldTimer());
+    }
+    IEnumerator ShieldTimer()
+    {
+        shieldActive = true;
+        if (ShieldVisual != null)
+        {
+            ShieldVisual.SetActive(true);
+        }
+        if (PowerupSound != null&&AudioSource!=null)
+        {
+            AudioSource.PlayOneShot(PowerupSound);
+        }
+        yield return new WaitForSeconds(5f);
+        shieldActive = false;
+        if (ShieldVisual!=null)
+        {
+            ShieldVisual.SetActive(false);
+        }
+        if (PowerdownSound != null && AudioSource != null)
+        {
+            AudioSource.PlayOneShot(PowerdownSound);
+
+        }
+        shieldCoroutine = null;
+    }
+}
